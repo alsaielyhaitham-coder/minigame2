@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hashtag Hunt: Influencer Edition</title>
+    <style>
+        :root {
+            --primary: #8a2be2;
+            --primary-gradient: linear-gradient(135deg, #8a2be2, #ff0080);
+            --bg-dark: #0f0f13;
+            --card-bg: #1a1a1f;
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-white: #ffffff;
+            --success: #00e676;
+            --danger: #ff1744;
+            --neutral: #2979ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #000;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(138, 43, 226, 0.3) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(255, 0, 128, 0.3) 0%, transparent 40%);
+            color: var(--text-white);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Phone Frame */
+        .phone-frame {
+            width: 100%;
+            max-width: 400px;
+            height: 90vh;
+            max-height: 800px;
+            background: rgba(20, 20, 25, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--glass-border);
+            background: rgba(0,0,0,0.3);
+            z-index: 2;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 35px;
+            height: 35px;
+            background: var(--primary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            border: 2px solid white;
+        }
+
+        .username { font-weight: bold; font-size: 0.9rem; }
+
+        .follower-count { text-align: right; }
+        .count-label { font-size: 0.6rem; opacity: 0.7; text-transform: uppercase; }
+        .count-val { font-weight: 800; font-size: 1rem; color: var(--text-white); }
+
+        /* Main Feed Area */
+        .feed {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Post Card */
+        .post-card {
+            background: var(--card-bg);
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .post-header {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .post-image-container {
+            width: 100%;
+            height: 300px; /* Taller image area */
+            background-color: #222;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .post-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: opacity 0.3s;
+        }
+
+        /* Loading Skeleton */
+        .skeleton {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(90deg, #222 25%, #2a2a2a 50%, #222 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+            z-index: 1;
+        }
+
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .post-footer {
+            padding: 15px;
+        }
+
+        .caption-text {
+            font-size: 1rem;
+            line-height: 1.4;
+            margin-bottom: 15px;
+        }
+
+        /* Hashtag Selector */
+        .tag-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 0 15px 20px 15px;
+        }
+
+        .tag-pill {
+            background: rgba(255,255,255,0.05);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .tag-pill:hover { background: rgba(255,255,255,0.15); }
+
+        .tag-pill.selected {
+            background: var(--primary-gradient);
+            border-color: transparent;
+            box-shadow: 0 2px 10px rgba(255, 0, 128, 0.4);
+            transform: scale(1.05);
+        }
+
+        /* Controls */
+        .controls {
+            padding: 20px;
+            background: #111;
+            border-top: 1px solid #222;
+            text-align: center;
+        }
+
+        .post-btn {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background: var(--text-white);
+            color: #000;
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+            opacity: 0.5;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+        
+        .post-btn.active { opacity: 1; background: var(--primary-gradient); color: white; }
+        .post-btn:active { transform: scale(0.98); }
+
+        /* Overlay */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            padding: 30px;
+        }
+        .overlay.visible { opacity: 1; pointer-events: all; }
+
+        .result-score { font-size: 4rem; font-weight: 900; margin-bottom: 10px; }
+        .gain { color: var(--success); text-shadow: 0 0 20px rgba(0,230,118,0.3); }
+        .loss { color: var(--danger); text-shadow: 0 0 20px rgba(255,23,68,0.3); }
+        
+        .feedback-box { width: 100%; margin-top: 20px; }
+        .feedback-item { 
+            display: flex; justify-content: space-between; 
+            padding: 10px; border-bottom: 1px solid #333; 
+            color: #aaa; font-size: 0.9rem; 
+        }
+        .feedback-badge { font-weight: bold; font-size: 0.8rem; }
+
+        .next-btn {
+            margin-top: 30px;
+            padding: 12px 30px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .next-btn:hover { background: #444; }
+
+    </style>
+</head>
+<body>
+
+    <div class="phone-frame">
+        <div class="top-bar">
+            <div class="user-profile">
+                <div class="avatar">VM</div>
+                <div class="username">Viral_Manager</div>
+            </div>
+            <div class="follower-count">
+                <div class="count-val" id="total-followers">1,000</div>
+                <div class="count-label">Followers</div>
+            </div>
+        </div>
+
+        <div class="feed">
+            <div class="post-card">
+                <div class="post-header">
+                    <div class="avatar" style="width:25px; height:25px; font-size: 0.7rem;">Me</div>
+                    <span>Creating new post...</span>
+                </div>
+                
+                <div class="post-image-container">
+                    <div class="skeleton" id="img-skeleton"></div>
+                    <img id="post-img" class="post-image" src="" alt="Post Visual" style="opacity:0;" onload="this.style.opacity='1'; document.getElementById('img-skeleton').style.opacity='0';">
+                </div>
+
+                <div class="post-footer">
+                    <div class="caption-text">
+                        <span style="font-weight:bold;">Viral_Manager</span> 
+                        <span id="caption-text">Loading...</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tag-area" id="tag-container">
+                </div>
+        </div>
+
+        <div class="controls">
+            <div style="font-size: 0.8rem; color: #888; margin-bottom: 10px;">
+                Select <span id="sel-count" style="color:white; font-weight:bold;">0</span>/3
+            </div>
+            <button id="post-btn" class="post-btn">POST CONTENT</button>
+        </div>
+
+        <div class="overlay" id="result-overlay">
+            <div style="text-transform: uppercase; letter-spacing: 2px; font-size: 0.8rem; color:#888;">Result</div>
+            <div class="result-score" id="score-val">+0</div>
+            <div id="comment-text" style="font-style: italic; margin-bottom: 20px;">"Nice one!"</div>
+            
+            <div class="feedback-box" id="feedback-list"></div>
+            
+            <button class="next-btn" onclick="game.nextLevel()">Next Post</button>
+        </div>
+    </div>
+
+<script>
+    const scenarios = [
+        {
+            text: "Just cooked the most spicy ramen in existence. 🌶️ My mouth is on fire!",
+            keyword: "ramen",
+            tags: {
+                good: ["#FoodPorn", "#Spicy", "#RamenLover", "#ChefMode"],
+                neutral: ["#Dinner", "#Noodles", "#Eating", "#Night"],
+                bad: ["#IceCream", "#HealthyDiet", "#GymRat", "#ColdWeather"]
+            }
+        },
+        {
+            text: "Look at this cute stray dog I found! Should I keep him? 🥺",
+            keyword: "dog",
+            tags: {
+                good: ["#DogsofInstagram", "#Rescue", "#PuppyLove", "#Adoption"],
+                neutral: ["#Animals", "#Walking", "#CityLife", "#Update"],
+                bad: ["#CatLover", "#Cooking", "#Architecture", "#CarFix"]
+            }
+        },
+        {
+            text: "Setting up my new gaming PC setup. RGB lights are a must.",
+            keyword: "computer",
+            tags: {
+                good: ["#GamingSetup", "#PCMasterRace", "#RGB", "#Tech"],
+                neutral: ["#Desk", "#Work", "#Lights", "#Room"],
+                bad: ["#Nature", "#Camping", "#Sports", "#Makeup"]
+            }
+        },
+        {
+            text: "Morning yoga session by the beach. Finding my inner peace.",
+            keyword: "yoga",
+            tags: {
+                good: ["#YogaLife", "#Mindfulness", "#BeachVibes", "#Wellness"],
+                neutral: ["#Morning", "#Exercise", "#Sun", "#Sea"],
+                bad: ["#FastFood", "#HeavyMetal", "#Traffic", "#Party"]
+            }
+        },
+        {
+            text: "My painting of the city skyline is finally finished!",
+            keyword: "painting",
+            tags: {
+                good: ["#Art", "#ArtistOnInstagram", "#Painting", "#Creative"],
+                neutral: ["#City", "#Colors", "#Hobby", "#Weekend"],
+                bad: ["#Math", "#Science", "#Cooking", "#Sports"]
+            }
+        }
+    ];
+
+    class Game {
+        constructor() {
+            this.followers = 1000;
+            this.selectedTags = [];
+            this.ui = {
+                img: document.getElementById('post-img'),
+                text: document.getElementById('caption-text'),
+                tags: document.getElementById('tag-container'),
+                btn: document.getElementById('post-btn'),
+                selCount: document.getElementById('sel-count'),
+                followers: document.getElementById('total-followers'),
+                overlay: document.getElementById('result-overlay'),
+                scoreVal: document.getElementById('score-val'),
+                feedback: document.getElementById('feedback-list'),
+                comment: document.getElementById('comment-text')
+            };
+            
+            this.ui.btn.onclick = () => this.post();
+            this.loadLevel();
+        }
+
+        loadLevel() {
+            this.selectedTags = [];
+            this.ui.overlay.classList.remove('visible');
+            this.updateBtn();
+            
+            // Pick Random Scenario
+            this.current = scenarios[Math.floor(Math.random() * scenarios.length)];
+            
+            // Set Image (Using LoremFlickr for reliable placeholder photos)
+            // Added random timestamp to prevent caching the same image
+            this.ui.img.src = `https://loremflickr.com/400/300/${this.current.keyword}?lock=${Math.floor(Math.random()*1000)}`;
+            this.ui.text.textContent = this.current.text;
+
+            // Generate Tags
+            let pool = [];
+            this.current.tags.good.forEach(t => pool.push({text: t, type: 'good'}));
+            this.current.tags.neutral.forEach(t => pool.push({text: t, type: 'neutral'}));
+            this.current.tags.bad.forEach(t => pool.push({text: t, type: 'bad'}));
+            
+            // Add chaos randoms
+            pool.push({text: "#Viral", type: "neutral"});
+            pool.push({text: "#FYP", type: "neutral"});
+            
+            // Shuffle
+            pool.sort(() => Math.random() - 0.5);
+
+            // Render
+            this.ui.tags.innerHTML = '';
+            pool.forEach(tag => {
+                let el = document.createElement('div');
+                el.className = 'tag-pill';
+                el.textContent = tag.text;
+                el.onclick = () => this.toggle(el, tag);
+                this.ui.tags.appendChild(el);
+            });
+        }
+
+        toggle(el, tag) {
+            if (this.selectedTags.includes(tag)) {
+                this.selectedTags = this.selectedTags.filter(t => t !== tag);
+                el.classList.remove('selected');
+            } else if (this.selectedTags.length < 3) {
+                this.selectedTags.push(tag);
+                el.classList.add('selected');
+            }
+            this.updateBtn();
+        }
+
+        updateBtn() {
+            this.ui.selCount.textContent = this.selectedTags.length;
+            if (this.selectedTags.length === 3) {
+                this.ui.btn.classList.add('active');
+                this.ui.btn.disabled = false;
+            } else {
+                this.ui.btn.classList.remove('active');
+                this.ui.btn.disabled = true;
+            }
+        }
+
+        post() {
+            if (this.selectedTags.length !== 3) return;
+
+            let score = 0;
+            let html = "";
+
+            this.selectedTags.forEach(tag => {
+                let points = 0;
+                let color = "";
+                let label = "";
+
+                if (tag.type === 'good') {
+                    points = Math.floor(Math.random() * 400) + 200;
+                    color = "var(--success)";
+                    label = "TRENDING 🔥";
+                } else if (tag.type === 'neutral') {
+                    points = Math.floor(Math.random() * 50);
+                    color = "var(--neutral)";
+                    label = "OKAY";
+                } else {
+                    points = -Math.floor(Math.random() * 300) - 50;
+                    color = "var(--danger)";
+                    label = "BAD MATCH 💀";
+                }
+                score += points;
+
+                html += `<div class="feedback-item">
+                            <span>${tag.text}</span>
+                            <span class="feedback-badge" style="color:${color}">${label}</span>
+                         </div>`;
+            });
+
+            this.followers += score;
+            if (this.followers < 0) this.followers = 0;
+
+            // UI Update
+            this.ui.followers.textContent = this.followers.toLocaleString();
+            this.ui.scoreVal.textContent = (score > 0 ? "+" : "") + score;
+            this.ui.scoreVal.className = "result-score " + (score > 0 ? "gain" : "loss");
+            this.ui.feedback.innerHTML = html;
+            
+            if (score > 500) this.ui.comment.textContent = '"Everyone is sharing this!"';
+            else if (score > 0) this.ui.comment.textContent = '"Solid engagement."';
+            else this.ui.comment.textContent = '"Your followers are confused..."';
+
+            this.ui.overlay.classList.add('visible');
+        }
+
+        nextLevel() {
+            this.loadLevel();
+        }
+    }
+
+    const game = new Game();
+</script>
+
+</body>
+</html>
